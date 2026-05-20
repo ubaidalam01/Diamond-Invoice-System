@@ -2,6 +2,17 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Bill } from '../types';
 import { billCode, formatPKR } from './storage';
+import logoUrl from '/logo.png';
+
+async function getLogoDataUrl(): Promise<string> {
+  const res = await fetch(logoUrl);
+  const blob = await res.blob();
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result as string);
+    reader.readAsDataURL(blob);
+  });
+}
 
 const COMPANY = {
   name: 'DIAMOND TRADERS',
@@ -18,17 +29,19 @@ const BANK = {
   bank: 'Meezan Bank',
 };
 
-const DARK = [15, 25, 35];
-const GOLD = [185, 148, 35];
-const GOLD_LIGHT = [250, 245, 220];
-const WHITE = [255, 255, 255];
-const LIGHT_BG = [249, 249, 249];
-const BORDER_COLOR = [210, 210, 200];
-const GREEN = [39, 120, 60];
-const RED = [180, 40, 40];
-const MUTED = [120, 120, 120];
+const DARK: [number, number, number] = [15, 25, 35];
+const GOLD: [number, number, number] = [185, 148, 35];
+const GOLD_LIGHT: [number, number, number] = [250, 245, 220];
+const WHITE: [number, number, number] = [255, 255, 255];
+const LIGHT_BG: [number, number, number] = [249, 249, 249];
+const BORDER_COLOR: [number, number, number] = [210, 210, 200];
+const GREEN: [number, number, number] = [39, 120, 60];
+const RED: [number, number, number] = [180, 40, 40];
+const MUTED: [number, number, number] = [120, 120, 120];
 
 export async function generatePDF(bill: Bill): Promise<void> {
+  const logoData = await getLogoDataUrl();
+
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
   const W = 210;
   const MG = 14;
@@ -36,29 +49,34 @@ export async function generatePDF(bill: Bill): Promise<void> {
 
   // --- HEADER ---
   doc.setFillColor(DARK[0], DARK[1], DARK[2]);
-  doc.rect(0, 0, W, 56, 'F');
+  doc.rect(0, 0, W, 60, 'F');
 
   // Gold accent line
   doc.setFillColor(GOLD[0], GOLD[1], GOLD[2]);
-  doc.rect(0, 56, W, 2.5, 'F');
+  doc.rect(0, 60, W, 2.5, 'F');
 
-  // Logo space + Company name
+  // Logo image (left side)
+  const logoSize = 28;
+  doc.addImage(logoData, 'PNG', MG, 7, logoSize, logoSize);
+
+  // Company name (offset right of logo)
+  const textX = MG + logoSize + 5;
   doc.setTextColor(GOLD[0], GOLD[1], GOLD[2]);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
-  doc.text(COMPANY.name, MG, 18);
+  doc.setFontSize(18);
+  doc.text(COMPANY.name, textX, 16);
 
   doc.setFont('helvetica', 'italic');
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.setTextColor(200, 200, 200);
-  doc.text(COMPANY.tagline, MG, 24);
+  doc.text(COMPANY.tagline, textX, 22);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(160, 160, 160);
-  doc.text(COMPANY.address, MG, 30);
-  doc.text(`Cell: ${COMPANY.cell1}  |  ${COMPANY.cell2}`, MG, 35.5);
-  doc.text(`Email: ${COMPANY.email}`, MG, 41);
+  doc.text(COMPANY.address, textX, 29);
+  doc.text(`Cell: ${COMPANY.cell1}  |  ${COMPANY.cell2}`, textX, 34.5);
+  doc.text(`Email: ${COMPANY.email}`, textX, 40);
 
   // INVOICE label right side
   doc.setFont('helvetica', 'bold');
